@@ -1,0 +1,54 @@
+# Copy this file to application.properties and fill in the three secrets
+# (or leave them blank and set GEMINI_API_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET as environment variables).
+# application.properties is git-ignored, so your real keys are never committed.
+
+spring.application.name=backend
+server.port=8080
+server.servlet.session.cookie.name=DEVPILOT_SESSION
+
+# Database (Docker Postgres + pgvector on host port 5433)
+spring.datasource.url=jdbc:postgresql://localhost:5433/devpilot
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+spring.jpa.hibernate.ddl-auto=update
+
+# Chat: Gemini through the OpenAI-compatible endpoint
+spring.ai.openai.api-key=${GEMINI_API_KEY:}
+spring.ai.openai.base-url=https://generativelanguage.googleapis.com/v1beta/openai
+spring.ai.openai.chat.completions-path=/chat/completions
+spring.ai.openai.chat.options.model=gemini-2.5-flash
+
+# Embeddings: native Gemini API (Google GenAI module). Gemini's OpenAI-compatible /embeddings
+# endpoint leaves out fields Spring AI requires and fails with "`index` is not set".
+spring.ai.model.embedding=none
+spring.ai.model.embedding.text=google-genai
+spring.ai.google.genai.embedding.api-key=${spring.ai.openai.api-key}
+spring.ai.google.genai.embedding.text.model=gemini-embedding-001
+spring.ai.google.genai.embedding.text.dimensions=1536
+
+spring.ai.vectorstore.pgvector.initialize-schema=true
+spring.ai.vectorstore.pgvector.dimensions=1536
+
+
+# GitHub OAuth (set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET as environment variables)
+spring.security.oauth2.client.registration.github.client-id=${GITHUB_CLIENT_ID:}
+spring.security.oauth2.client.registration.github.client-secret=${GITHUB_CLIENT_SECRET:}
+spring.security.oauth2.client.registration.github.scope=read:user,user:email,repo
+spring.security.oauth2.client.registration.github.redirect-uri={baseUrl}/login/oauth2/code/{registrationId}
+
+# App settings
+app.frontend-url=http://localhost:3000
+app.cors.allowed-origins=http://localhost:3000
+app.token-encryptor-password=${TOKEN_ENCRYPTOR_PASSWORD:change-me-long-random-string}
+app.token-encryptor-salt=${TOKEN_ENCRYPTOR_SALT:0123456789abcdef}
+
+# Indexing performance
+# Free embedding tiers (Gemini) allow ~100 embedded chunks per minute, so indexing is throttled to
+# stay under that. Paid tier? Set app.indexing.embeddings-per-minute=0 to remove the limit.
+app.indexing.embeddings-per-minute=80
+app.indexing.embed-batch-size=10
+app.indexing.chunk-size=2000
+app.indexing.max-file-bytes=51200
+app.indexing.max-files=300
+app.indexing.fetch-concurrency=4
+app.github.api-delay-ms=150

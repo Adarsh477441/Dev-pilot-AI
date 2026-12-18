@@ -19,9 +19,10 @@ public class CodeChunker {
 
   
     public CodeChunker(
-            @Value("${app.indexing.chunk-size:800}") int chunkSize,
+            @Value("${app.indexing.chunk-size:2000}") int chunkSize,
             CodeFileFilter fileFilter) {
         // Spring AI splits by tokens; ~4 characters per token is a reasonable default for code.
+        // Bigger chunks mean fewer embedding calls, which is what limits indexing speed on free tiers.
         int chunkTokens = Math.max(50, chunkSize / 4);
 
         this.splitter = TokenTextSplitter.builder()
@@ -31,7 +32,7 @@ public class CodeChunker {
     }
 
       public List<Document> chunkFile(String repoId, String filePath, String content) {
-        if (content == null || content.isBlank()) {
+        if (!fileFilter.hasUsefulContent(content)) {
             return List.of();
         }
 
@@ -42,7 +43,7 @@ public class CodeChunker {
         List<Document> split = splitter.apply(List.of(source));
 
         return IntStream.range(0, split.size())
-                .mapToObj(i -> withChunkIndex(split.get(i), repoId, filePath, language, i))
+                .mapToObj(i -> withChunkIndex(split.get(i), repoId, filePath, language, i, header))
                 .toList();
     }
 
@@ -59,12 +60,19 @@ public class CodeChunker {
             String repoId,
             String filePath,
             String language,
-            int chunkIndex) {
+            int chunkIndex,
+            String header) {
         Map<String, Object> metadata = new HashMap<>(chunk.getMetadata());
         metadata.put(RagSettings.METADATA_REPO_ID, repoId);
         metadata.put("filePath", filePath);
         metadata.put("language", language);
         metadata.put("chunkIndex", chunkIndex);
-         return new Document(chunk.getText(), metadata);
+        // Only the first chunk carries the file header; add it to the rest so every chunk
+        // mentions its file path (this helps similarity search and the model's citations).
+        String text = chunk.getText();
+        if (chunkIndex > 0 && !text.startsWith(header)) {
+            text = header + text;
+        }
+        return new Document(text, metadata);
             }
 }
