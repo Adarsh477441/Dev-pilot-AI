@@ -6,6 +6,19 @@ DevPilot uses **RAG (retrieval-augmented generation)**: your repo is split into 
 
 ---
 
+## Screenshots
+
+### Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Indexing progress
+![Indexing](docs/screenshots/indexing.png)
+
+### Chat with file citations
+![Chat with citations](docs/screenshots/chat.png)
+
+---
+
 ## How it works
 
 ```
@@ -38,7 +51,7 @@ PostgreSQL 16 + pgvector (Docker, host port 5433)
 |-------|------------|
 | Frontend | Next.js 16, React 19, TanStack Query |
 | Backend | Java 21, Spring Boot 4.1, Spring Security (OAuth2 login), Spring Data JPA |
-| AI | Spring AI 2.0. Default setup: Gemini chat `gemini-2.5-flash` through its OpenAI-compatible endpoint, and Gemini embeddings `gemini-embedding-001` (1536 dimensions) through the native Google GenAI module |
+| AI | Spring AI 2.0. Default setup: Gemini chat `gemini-3.5-flash-lite` through its OpenAI-compatible endpoint, and Gemini embeddings `gemini-embedding-001` (1536 dimensions) through the native Google GenAI module |
 | Database | PostgreSQL 16 with pgvector (`pgvector/pgvector:pg16`) |
 
 ---
@@ -51,6 +64,13 @@ PostgreSQL 16 + pgvector (Docker, host port 5433)
 - Node.js 20+ and npm
 - Docker Desktop (running)
 - A GitHub account, and a Gemini API key (free at <https://aistudio.google.com/apikey>)
+
+### 0. Clone the repo
+
+```bash
+git clone https://github.com/Adarsh477441/Dev-pilot-AI.git
+cd Dev-pilot-AI
+```
 
 ### 1. Create a GitHub OAuth app
 
@@ -113,6 +133,7 @@ All settings live in `backend/src/main/resources/application.properties`.
 | Property | Default | Meaning |
 |----------|---------|---------|
 | `spring.ai.openai.api-key` | `${GEMINI_API_KEY}` | Gemini key (chat; embeddings reuse it) |
+| `spring.ai.openai.chat.options.model` | `gemini-3.5-flash-lite` | Chat model used to answer questions |
 | `spring.ai.google.genai.embedding.text.model` / `.dimensions` | `gemini-embedding-001` / `1536` | Embedding model. Dimensions must match `spring.ai.vectorstore.pgvector.dimensions` |
 | `spring.security.oauth2.client.registration.github.client-id` / `client-secret` | `${GITHUB_CLIENT_ID}` / `${GITHUB_CLIENT_SECRET}` | GitHub OAuth app |
 | `app.frontend-url`, `app.cors.allowed-origins` | `http://localhost:3000` | Where the UI runs |
@@ -169,9 +190,10 @@ docker compose exec postgres psql -U postgres -d devpilot -c "TRUNCATE vector_st
 ## Project structure
 
 ```
-devPilot-master/
+Dev-pilot-AI/
 |-- docker-compose.yml          Postgres + pgvector
 |-- docker/postgres/            extension init script
+|-- docs/screenshots/           README images
 |-- backend/                    Spring Boot API
 |   `-- src/main/java/devPilot/backend/
 |       |-- config/             security, CORS, async executor, token encryption
